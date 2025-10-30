@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Gestione Locali - Personale di Bordo{% endblock %}
+
+{% block content %}
+<h1 class="mb-4 text-center">Gestione Locali e Disponibilità</h1>
+
+<div class="row">
+    {% for locale in locali %}
+    <div class="col-lg-6 col-xl-4 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-building me-2"></i>{{ locale.nome_locale }}
+                </h5>
+                <small class="opacity-75">{{ locale.luogo }}</small>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <div class="text-center">
+                            <i class="fas fa-chair fa-2x text-info mb-2"></i>
+                            <h4 class="mb-0">{{ locale.posti }}</h4>
+                            <small class="text-muted">Posti Totali</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-center">
+                            <i class="fas fa-calendar-check fa-2x text-success mb-2"></i>
+                            <h4 class="mb-0">{{ locale.eventi_attivi }}</h4>
+                            <small class="text-muted">Eventi Attivi</small>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if locale.eventi %}
+                <div class="eventi-list">
+                    <h6 class="text-muted mb-3">
+                        <i class="fas fa-list me-1"></i>Eventi in Programma:
+                    </h6>
+                    {% for evento in locale.eventi %}
+                    <div class="d-flex justify-content-between align-items-center p-2 mb-2 bg-light rounded">
+                        <div>
+                            <strong>{{ evento.nome }}</strong>
+                        </div>
+                        <div>
+                            <span class="badge bg-secondary">{{ evento.repliche }} repliche</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-3">
+                    <i class="fas fa-calendar-times fa-2x mb-2"></i>
+                    <p class="mb-0">Nessun evento programmato</p>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-transparent">
+                <div class="d-flex justify-content-between">
+                    <small class="text-muted">ID: {{ locale.id }}</small>
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>Dettagli
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not locali %}
+<div class="text-center py-5">
+    <i class="fas fa-building fa-4x text-muted mb-3"></i>
+    <h3 class="text-muted">Nessun locale disponibile</h3>
+    <p class="text-muted">I locali verranno mostrati qui quando saranno configurati</p>
+</div>
+{% endif %}
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Riepilogo Generale
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <h4 class="text-primary">{{ locali|length }}</h4>
+                        <small class="text-muted">Locali Totali</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4 class="text-success">{{ locali|sum(attribute='posti') }}</h4>
+                        <small class="text-muted">Posti Disponibili</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4 class="text-warning">{{ locali|sum(attribute='eventi_attivi') }}</h4>
+                        <small class="text-muted">Eventi Attivi</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4 class="text-info">
+                            {{ locali|map(attribute='eventi')|map('length')|sum }}
+                        </h4>
+                        <small class="text-muted">Repliche Totali</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12 text-center">
+        <a href="{{ url_for('dashboard_personale') }}" class="btn btn-outline-info mt-3">
+            <i class="fas fa-arrow-left me-2"></i>Torna alla Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}

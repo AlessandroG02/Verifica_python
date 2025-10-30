@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}Gestione Utenti - Personale di Bordo{% endblock %}
+
+{% block content %}
+<h1 class="mb-4 text-center">Gestione Utenti</h1>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <form method="GET" class="d-flex gap-2">
+            <input type="text" class="form-control" name="search" placeholder="Cerca per nome, cognome o email" value="{{ search }}">
+            <select class="form-select" name="ruolo" style="max-width: 200px;">
+                <option value="">Tutti i ruoli</option>
+                <option value="passeggero" {% if ruolo_filter == 'passeggero' %}selected{% endif %}>Passeggeri</option>
+                <option value="personale" {% if ruolo_filter == 'personale' %}selected{% endif %}>Personale</option>
+            </select>
+            <button type="submit" class="btn btn-outline-primary" style="min-width: 100px;">
+                <i class="fas fa-search me-1"></i>Cerca
+            </button>
+        </form>
+    </div>
+    <div class="col-md-4 text-end d-flex align-items-center justify-content-end">
+        <button class="btn btn-success btn-lg shadow" data-bs-toggle="modal" data-bs-target="#nuovoUtenteModal" style="min-width: 200px; font-size: 1.1rem;">
+            <i class="fas fa-user-plus me-2"></i>Nuovo Utente
+        </button>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome Completo</th>
+                        <th>Email</th>
+                        <th>Telefono</th>
+                        <th>Ruolo</th>
+                        <th>Stato</th>
+                        <th>Azioni</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for utente in utenti %}
+                    <tr>
+                        <td><span class="badge bg-secondary">{{ utente.id }}</span></td>
+                        <td>
+                            <strong>{{ utente.nome }} {{ utente.cognome }}</strong>
+                        </td>
+                        <td>{{ utente.email }}</td>
+                        <td>{{ utente.telefono or '-' }}</td>
+                        <td>
+                            {% if utente.ruolo == 'passeggero' %}
+                                <span class="badge bg-info">
+                                    <i class="fas fa-user me-1"></i>Passeggero
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning">
+                                    <i class="fas fa-user-tie me-1"></i>Personale
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if utente.attivo %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check me-1"></i>Attivo
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger">
+                                    <i class="fas fa-times me-1"></i>Disattivo
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn btn-outline-warning btn-sm" data-utente-id="{{ utente.id }}" data-utente-attivo="{{ utente.attivo|lower }}" onclick="toggleUtente(this.dataset.utenteId, this.dataset.utenteAttivo === 'true')">
+                                <i class="fas fa-toggle-on"></i>
+                                {% if utente.attivo %}Disattiva{% else %}Attiva{% endif %}
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if not utenti %}
+<div class="text-center py-5">
+    <i class="fas fa-users fa-4x text-muted mb-3"></i>
+    <h3 class="text-muted">Nessun utente trovato</h3>
+    <p class="text-muted">Modifica i filtri di ricerca o aggiungi nuovi utenti</p>
+</div>
+{% endif %}
+
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm text-center">
+            <div class="card-body">
+                <i class="fas fa-users fa-2x text-primary mb-2"></i>
+                <h4>{{ utenti|selectattr("ruolo", "equalto", "passeggero")|list|length }}</h4>
+                <small class="text-muted">Passeggeri</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm text-center">
+            <div class="card-body">
+                <i class="fas fa-user-tie fa-2x text-warning mb-2"></i>
+                <h4>{{ utenti|selectattr("ruolo", "equalto", "personale")|list|length }}</h4>
+                <small class="text-muted">Personale</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm text-center">
+            <div class="card-body">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <h4>{{ utenti|selectattr("attivo", "equalto", true)|list|length }}</h4>
+                <small class="text-muted">Attivi</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="nuovoUtenteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nuovo Utente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="nuovoUtenteForm">
+                    <div class="mb-3">
+                        <label class="form-label">Nome</label>
+                        <input type="text" class="form-control" name="nome" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Cognome</label>
+                        <input type="text" class="form-control" name="cognome" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" name="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Telefono</label>
+                        <input type="tel" class="form-control" name="telefono">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-control" name="password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ruolo</label>
+                        <select class="form-select" name="ruolo" required>
+                            <option value="passeggero">Passeggero</option>
+                            <option value="personale">Personale di Bordo</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                <button type="button" class="btn btn-success" onclick="creaUtente()">Crea Utente</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12 text-center">
+        <a href="{{ url_for('dashboard_personale') }}" class="btn btn-outline-info mt-3">
+            <i class="fas fa-arrow-left me-2"></i>Torna alla Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function creaUtente() {
+    const form = document.getElementById('nuovoUtenteForm');
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData.entries());
+    
+    fetch('/api/utenti', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.message) {
+            alert(result.message);
+            location.reload();
+        } else if (result.error) {
+            alert('Errore: ' + result.error);
+        }
+    })
+    .catch(error => {
+        alert('Errore durante la creazione dell\'utente');
+    });
+}
+
+function toggleUtente(id, attivo) {
+    const azione = attivo ? 'disattivare' : 'attivare';
+    if (confirm(`Sei sicuro di voler ${azione} questo utente?`)) {
+        fetch('/api/utenti', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                id: id,
+                attivo: !attivo
+            })
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.message) {
+                alert(result.message);
+                location.reload();
+            } else if (result.error) {
+                alert('Errore: ' + result.error);
+            }
+        })
+        .catch(error => {
+            alert('Errore durante l\'operazione');
+        });
+    }
+}
+
+function modificaUtente(id) {
+    alert('Funzionalità in sviluppo');
+}
+
+function visualizzaPrenotazioni(id) {
+    alert('Funzionalità in sviluppo');
+}
+</script>
+{% endblock %}
